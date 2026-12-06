@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="amarillo">#F5C400</color>
+    <color name="carbon">#1C1D21</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/amarillo</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/carbon</item>
+        <item name="android:windowBackground">@color/amarillo</item>
+    </style>
+</resources>

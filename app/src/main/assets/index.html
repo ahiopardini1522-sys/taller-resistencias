@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Taller de Resistencias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de banco de trabajo, directa, en voseo.
+   IDEA: el frente de un tester amarillo con su display.
+   PICTURE: la resistencia dibujada con sus bandas, grande, que cambia en vivo.
+   COLOUR and TYPE: amarillo tester, carbón, blanco; Barlow Condensed + Barlow.
+   LAYOUT: pestañas arriba, herramienta en una columna, resultado grande tipo display. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#18191d,#f1f1ee);--mut:light-dark(#5d6068,#a5a8b0);--y:#f5c400;--c:#1c1d21;--line:light-dark(#e2e3e6,#2b2d33);--card:light-dark(#f6f6f4,#1d1f24);--lcd:#c9d6b0;--lcdi:#1b2410}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--y);color:var(--c)}
+header .band{padding-bottom:0}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:4px 0 14px;font-weight:500}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:12px 14px;min-height:44px;font:600 16px Barlow,sans-serif;color:var(--c);text-decoration:none;border-radius:10px 10px 0 0}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid var(--c);outline-offset:-3px}
+</style>
+<header><div class="band"><div class="wrap">
+<h1>Taller de resistencias</h1>
+<p>Valores, códigos de colores y cálculos para usar con tu tester.</p>
+<nav id="nav">
+<a href="#colores">Colores → valor</a>
+<a href="#valor">Valor → colores</a>
+<a href="#smd">SMD y capacitores</a>
+<a href="#ohm">Ley de Ohm</a>
+<a href="#led">Resistencia para LED</a>
+<a href="#serie">Serie y paralelo</a>
+<a href="#probar">Probar componentes</a>
+<a href="#divisor">Divisor de tensión</a>
+<a href="#pilas">Pilas y baterías</a>
+<a href="#tester">Cómo medir</a>
+</nav>
+</div></div></header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.lcd{background:var(--lcd);color:var(--lcdi);border:6px solid var(--c);border-radius:14px;padding:14px 18px;font-family:"Barlow Condensed";box-shadow:inset 0 2px 8px #0003}
+.lcd b{display:block;font-size:clamp(40px,10vw,64px);line-height:1;font-weight:700;white-space:nowrap}
+.lcd span{font-size:18px}
+.fig{position:relative;height:150px;margin:18px 0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px;color:var(--mut)}
+select,input{width:100%;min-height:44px;font:16px Barlow,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.seg button,.btn{min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:600 16px Barlow,sans-serif;cursor:pointer}
+.seg button.on,.btn.pri{background:var(--c);color:#fff;border-color:var(--c)}
+:root[data-theme=dark] .seg button.on,:root[data-theme=dark] .btn.pri{background:var(--y);color:var(--c)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button.on,:root:not([data-theme=light]) .btn.pri{background:var(--y);color:var(--c)}}
+.note{color:var(--mut);font-size:14px;margin-top:10px}
+h2{font-size:32px;margin-bottom:6px}
+h3{font-size:22px;margin:22px 0 6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0004;vertical-align:-2px;margin-right:6px}
+table{border-collapse:collapse;width:100%;margin-top:10px}
+td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:14px;color:var(--mut)}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding:6px 0 6px 40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:28px;height:28px;border-radius:50%;background:var(--y);color:var(--c);font-weight:700;display:grid;place-items:center}
+.warn{border-left:5px solid var(--y);background:var(--card);padding:12px 14px;border-radius:0 10px 10px 0;margin-top:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-top:14px}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.row>div{flex:1 1 140px}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 6px 6px 12px;display:flex;gap:6px;align-items:center}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{width:44px;height:44px;border-radius:50%;border:2px solid #0003;cursor:pointer;box-shadow:inset 0 -4px 6px #0003,inset 0 3px 4px #fff5;transition:transform .12s}
+.pal button.on{outline:3px solid var(--ink);outline-offset:3px;transform:scale(1.08)}
+.pal button:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+.bandrow{margin-top:14px}
+.bandrow .cur{font-weight:600;margin-left:4px}
+.cchips{display:flex;flex-wrap:wrap;gap:8px}
+.cchip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:30px;font:700 clamp(18px,4.5vw,26px)/1 "Barlow Condensed";border:2px solid #0003}
+.cchip i{width:26px;height:26px;border-radius:50%;background:inherit;border:2px solid #0004;box-shadow:inset 0 -3px 4px #0003}
+.scale{margin:0 0 10px;font-weight:500}
+.scale b{background:var(--y);color:var(--c);padding:2px 8px;border-radius:6px}
+.verdict{margin-top:12px;border-radius:12px;padding:12px 14px;font-weight:600;display:none}
+.verdict.ok{display:block;background:#1e9a3c;color:#fff}
+.verdict.bad{display:block;background:#d0201b;color:#fff}
+.verdict.meh{display:block;background:#f07a10;color:#fff}
+.verdict small{display:block;font-weight:400;font-size:14px;opacity:.95}
+.bat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;margin-top:10px}
+@media(max-width:600px){.bat{grid-template-columns:minmax(0,1fr)}}
+.hs{display:inline-flex;gap:2px;vertical-align:middle}.hs i{width:10px;height:18px;border-radius:2px;border:1px solid #0003}
+#hList td{white-space:nowrap}
+.del{border:0;background:none;color:var(--mut);font-size:20px;width:44px;height:44px;cursor:pointer}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px}
+.comps button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:96px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer}
+.comps button svg{width:52px;height:40px}
+.comps button.on{border:2px solid var(--ink);background:var(--y);color:var(--c)}
+.knob{display:inline-block;background:var(--c);color:var(--y);padding:4px 10px;border-radius:8px;font-weight:700}
+.gb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+@media(max-width:600px){.gb{grid-template-columns:minmax(0,1fr)}}
+.gb>div{border-radius:12px;padding:12px 14px;color:#fff}
+.gb h4{margin:0 0 6px;font:700 20px "Barlow Condensed"}
+.gb ul{margin:0;padding-left:18px}
+.chip button{border:0;background:none;color:var(--mut);font-size:18px;width:32px;height:32px;cursor:pointer}
+</style>
+
+<main class="band"><div class="wrap">
+
+<section class="view" id="v-colores">
+<h2>Colores → valor</h2>
+<div class="seg" id="nb"><button data-n="4">4 bandas</button><button data-n="5">5 bandas</button><button data-n="6">6 bandas</button></div>
+<div class="fig"><svg id="res" aria-label="Dibujo de la resistencia"></svg></div>
+<div class="lcd"><b id="rv">—</b><span id="rt"></span></div>
+<div id="bsel"></div>
+<p class="note">Leé la resistencia con la banda dorada o plateada a la derecha. Esa es la tolerancia.</p>
+<div class="card" id="chk">
+<h3 style="margin-top:0">Comprobala con el tester</h3>
+<p class="scale" id="scale"></p>
+<div class="row">
+<div><label for="mV">Lo que marca el tester</label><input id="mV" inputmode="decimal" placeholder="Ej: 4,68"></div>
+<div><label for="mU">Unidad</label><select id="mU"><option value="1">Ω</option><option value="1000">kΩ</option><option value="1000000">MΩ</option></select></div>
+</div>
+<div class="verdict" id="verd"></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="hSave" hidden>Guardar en mi lista</button></div>
+</div>
+<div class="card" id="hBox" hidden>
+<h3 style="margin-top:0">Mis resistencias comprobadas</h3>
+<table class="stack"><thead><tr><th>Colores</th><th>Valor</th><th>Medido</th><th>Estado</th><th></th></tr></thead><tbody id="hList"></tbody></table>
+<button class="btn" id="hClr" style="margin-top:10px">Borrar la lista</button>
+<p class="note">La lista queda guardada en este navegador.</p>
+</div>
+</section>
+
+<section class="view" id="v-probar">
+<h2>Probador de componentes</h2>
+<p>Elegí la pieza y seguí los pasos. Siempre con el aparato <b>desenchufado</b> y, si podés, con la pieza fuera del circuito.</p>
+<div class="comps" id="cList" role="tablist"></div>
+<div class="card" id="cCard"></div>
+</section>
+
+<section class="view" id="v-pilas">
+<h2>Pilas y baterías</h2>
+<p>Medí con el tester en V⎓ (corriente continua), roja al + y negra al −, y fijate cuánta carga le queda.</p>
+<div class="bat">
+<div class="fig" style="height:170px;margin:0"><svg id="bsvg" aria-label="Nivel de carga"></svg></div>
+<div>
+<div><label for="bT">Tipo</label><select id="bT"></select></div>
+<div style="margin-top:10px"><label for="bV">Lo que marca el tester (V)</label><input id="bV" inputmode="decimal" placeholder="Ej: 1,45"></div>
+<p class="scale" id="bSc" style="margin-top:10px"></p>
+</div>
+</div>
+<div class="verdict" id="bOut"></div>
+<p class="note">Valores aproximados, medidos sin nada conectado. La batería de auto o moto se mide con el motor apagado y después de un par de horas sin usarla.</p>
+</section>
+
+<section class="view" id="v-divisor">
+<h2>Divisor de tensión</h2>
+<p>Dos resistencias en serie para bajar una tensión. Útil para medir con Arduino o alimentar algo de menor voltaje.</p>
+<div class="fig" style="height:200px"><svg id="dsvg" aria-label="Esquema del divisor"></svg></div>
+<div class="grid">
+<div><label for="dVin">Tensión de entrada (V)</label><input id="dVin" inputmode="decimal" value="12"></div>
+<div><label for="dR1">R1 arriba (kΩ)</label><input id="dR1" inputmode="decimal" value="10"></div>
+<div><label for="dR2">R2 abajo (kΩ)</label><input id="dR2" inputmode="decimal" value="4.7"></div>
+</div>
+<div class="lcd" style="margin-top:14px"><span>Tensión de salida</span><b id="dOut">—</b><span id="dOut2"></span></div>
+<div class="card">
+<h3 style="margin-top:0">Quiero una salida de…</h3>
+<div class="row"><div><label for="dWant">Tensión deseada (V)</label><input id="dWant" inputmode="decimal" value="5"></div>
+<div style="flex:0 0 auto"><button class="btn pri" id="dFind">Buscar resistencias</button></div></div>
+<p id="dFound" class="note" style="font-size:16px;color:var(--ink)"></p>
+</div>
+<p class="note">Si conectás una carga a la salida, la tensión baja. El divisor sirve para señales y mediciones, no para alimentar motores o LEDs potentes.</p>
+</section>
+
+<section class="view" id="v-valor">
+<h2>Valor → colores</h2>
+<div class="row">
+<div><label for="vin">Valor</label><input id="vin" inputmode="decimal" value="4.7"></div>
+<div><label for="vun">Unidad</label><select id="vun"><option value="1">Ω</option><option value="1000" selected>kΩ</option><option value="1000000">MΩ</option></select></div>
+<div><label for="vnb">Bandas</label><select id="vnb"><option>4</option><option>5</option></select></div>
+</div>
+<div class="bandrow"><label>Tolerancia: <span class="cur" id="vtolc"></span></label><div class="pal" id="vtol" role="radiogroup"></div></div>
+<div class="fig"><svg id="res2"></svg></div>
+<div class="lcd"><b id="vout">—</b><span id="vnote"></span></div>
+</section>
+
+<section class="view" id="v-smd">
+<h2>Códigos SMD y de capacitores</h2>
+<div class="card">
+<h3 style="margin-top:0">Resistencia SMD</h3>
+<label for="smd">Código impreso (ej: 103, 4R7, 1002, R22)</label>
+<input id="smd" value="472" autocapitalize="characters">
+<div class="lcd" style="margin-top:12px"><b id="smdo">—</b><span id="smdn"></span></div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Capacitor cerámico o poliéster</h3>
+<label for="cap">Código impreso (ej: 104, 222, 473J)</label>
+<input id="cap" value="104" autocapitalize="characters">
+<div class="lcd" style="margin-top:12px"><b id="capo">—</b><span id="capn"></span></div>
+</div>
+<p class="note">Los códigos EIA‑96 (dos números y una letra, como 01C) no están incluidos.</p>
+</section>
+
+<section class="view" id="v-ohm">
+<h2>Ley de Ohm</h2>
+<p>Completá dos valores cualquiera y se calculan los otros dos.</p>
+<div class="grid">
+<div><label for="oV">Tensión V (voltios)</label><input id="oV" inputmode="decimal" value="12"></div>
+<div><label for="oI">Corriente I (amperes)</label><input id="oI" inputmode="decimal" placeholder="—"></div>
+<div><label for="oR">Resistencia R (ohms)</label><input id="oR" inputmode="decimal" value="220"></div>
+<div><label for="oP">Potencia P (watts)</label><input id="oP" inputmode="decimal" placeholder="—"></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="btn pri" id="oGo">Calcular</button><button class="btn" id="oClr">Borrar todo</button></div>
+<div class="lcd" style="margin-top:14px"><b id="oOut">—</b><span id="oOut2"></span></div>
+<p class="note">V = I × R · P = V × I. Tip: si la potencia pasa de 0,25 W, usá una resistencia de ½ W o más.</p>
+</section>
+
+<section class="view" id="v-led">
+<h2>Resistencia para un LED</h2>
+<div class="grid">
+<div><label for="lS">Tensión de la fuente (V)</label><input id="lS" inputmode="decimal" value="5"></div>
+<div><label for="lC">Color del LED</label><select id="lC"><option value="2">Rojo (2 V)</option><option value="2.1">Amarillo (2,1 V)</option><option value="2.2">Verde común (2,2 V)</option><option value="3.2" selected>Blanco / azul (3,2 V)</option></select></div>
+<div><label for="lI">Corriente (mA)</label><input id="lI" inputmode="decimal" value="20"></div>
+<div><label for="lN">LEDs en serie</label><input id="lN" inputmode="numeric" value="1"></div>
+</div>
+<div class="lcd" style="margin-top:14px"><b id="lOut">—</b><span id="lOut2"></span></div>
+</section>
+
+<section class="view" id="v-serie">
+<h2>Serie y paralelo</h2>
+<div class="row">
+<div><label for="sV">Valor</label><input id="sV" inputmode="decimal" value="1"></div>
+<div><label for="sU">Unidad</label><select id="sU"><option value="1">Ω</option><option value="1000" selected>kΩ</option><option value="1000000">MΩ</option></select></div>
+<div style="flex:0 0 auto"><button class="btn pri" id="sAdd">Agregar</button></div>
+</div>
+<div class="list" id="sList"></div>
+<div class="grid">
+<div class="lcd"><span>En serie</span><b id="sS">—</b></div>
+<div class="lcd"><span>En paralelo</span><b id="sP">—</b></div>
+</div>
+</section>
+
+<section class="view" id="v-tester">
+<h2>Cómo medir con el tester</h2>
+<div class="warn"><b>Antes de empezar:</b> con la perilla en Ω, continuidad o diodo, el circuito tiene que estar <b>sin corriente</b>. Nunca midas resistencia en un enchufe de 220 V.</div>
+<h3>Medir una resistencia</h3>
+<ol class="steps">
+<li>Desconectá el circuito. Si la resistencia está soldada, levantá una pata para que la lectura no salga falseada.</li>
+<li>Punta negra en COM, punta roja en VΩmA.</li>
+<li>Girá la perilla a Ω, en una escala mayor al valor que esperás (ej: 20k para una de 4,7 kΩ).</li>
+<li>Tocá una pata con cada punta, sin agarrar las dos con los dedos.</li>
+<li>Si aparece «1» o «OL», subí la escala. Si da 0,00, bajala.</li>
+<li>Compará con el código de colores: tiene que estar dentro de la tolerancia (±5 % en las de banda dorada).</li>
+</ol>
+<h3>Medir tensión (pilas, fuentes, enchufe)</h3>
+<ol class="steps">
+<li>Puntas en COM y VΩmA.</li>
+<li>Para pilas, baterías y cargadores: V con la línea recta (V⎓, DC). Para el enchufe: V~ (AC) en 600 o 750.</li>
+<li>Elegí una escala mayor que la tensión esperada: 20 V para una batería de 12 V.</li>
+<li>Roja al positivo, negra al negativo. Si sale un «−», están al revés, no pasa nada.</li>
+</ol>
+<h3>Medir corriente</h3>
+<ol class="steps">
+<li>La corriente se mide <b>en serie</b>: hay que abrir el circuito y que la corriente pase por el tester.</li>
+<li>Pasá la punta roja al borne 10A (o mA si es poco). Empezá siempre por 10A.</li>
+<li>Al terminar, volvé la roja a VΩmA. Si te olvidás y medís tensión, quemás el fusible del tester.</li>
+</ol>
+<h3>Continuidad y diodos</h3>
+<ol class="steps">
+<li>Perilla en el símbolo del diodo / pitido. Si pita, hay conexión (cables, fusibles, pistas).</li>
+<li>En un diodo o LED: roja al ánodo (pata larga) y negra al cátodo. Muestra entre 0,5 y 0,7 en diodos comunes; al revés, «1» u «OL».</li>
+</ol>
+<h3>Tabla de colores</h3>
+<table id="tbl"><thead><tr><th>Color</th><th>Cifra</th><th>Multiplicador</th><th>Tolerancia</th></tr></thead><tbody></tbody></table>
+</section>
+
+</div></main>
+
+<script>
+{
+const C=[
+{n:'Negro',h:'#111111',d:0,m:1},
+{n:'Marrón',h:'#7a4a1f',d:1,m:10,t:1,pp:100},
+{n:'Rojo',h:'#d0201b',d:2,m:100,t:2,pp:50},
+{n:'Naranja',h:'#f07a10',d:3,m:1e3,pp:15},
+{n:'Amarillo',h:'#f5d000',d:4,m:1e4,pp:25},
+{n:'Verde',h:'#1e9a3c',d:5,m:1e5,t:.5},
+{n:'Azul',h:'#1f55c9',d:6,m:1e6,t:.25,pp:10},
+{n:'Violeta',h:'#8a3fc2',d:7,m:1e7,t:.1,pp:5},
+{n:'Gris',h:'#8b8d92',d:8,m:1e8,t:.05},
+{n:'Blanco',h:'#f4f4f4',d:9,m:1e9},
+{n:'Dorado',h:'#c9a23a',m:.1,t:5},
+{n:'Plateado',h:'#b8bcc2',m:.01,t:10}];
+const $=id=>document.getElementById(id);
+const fmt=(v,u='Ω')=>{if(!isFinite(v))return'—';const a=Math.abs(v);let s,p;
+ if(a>=1e9){s=v/1e9;p='G'}else if(a>=1e6){s=v/1e6;p='M'}else if(a>=1e3){s=v/1e3;p='k'}else if(a>=1||a===0){s=v;p=''}else if(a>=1e-3){s=v*1e3;p='m'}else{s=v*1e6;p='µ'}
+ return (+s.toPrecision(4)).toLocaleString('es-AR')+' '+p+u};
+const num=s=>parseFloat(String(s).replace(',','.'));
+
+function draw(svg,bands){
+ const W=svg.clientWidth||600,H=svg.clientHeight||150,cy=H/2,bw=Math.min(W*.7,420),x0=(W-bw)/2,bh=H*.52;
+ const n=bands.length,gap=bw*.07,inner=bw-gap*2.4;
+ let r=`<defs><linearGradient id="g${svg.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dcae"/><stop offset=".45" stop-color="#e2c084"/><stop offset="1" stop-color="#b8935a"/></linearGradient><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>`;
+ r+=`<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="#9a9ca2" stroke-width="5" stroke-linecap="round"/>`;
+ r+=`<ellipse cx="${W/2}" cy="${cy+bh/2+12}" rx="${bw/2}" ry="7" fill="#000" opacity=".12"/>`;
+ r+=`<rect x="${x0}" y="${cy-bh/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="url(#g${svg.id})"/>`;
+ bands.forEach((c,i)=>{const last=i===n-1&&n>3;const step=inner/(n+1);
+  let x=last?x0+bw-gap*1.6:x0+gap*1.2+step*(i+.6);
+  r+=`<rect x="${x}" y="${cy-bh/2+2}" width="${Math.max(10,bw*.045)}" height="${bh-4}" fill="${C[c].h}"/>`});
+ r+=`<rect x="${x0}" y="${cy-bh/2}" width="${bw}" height="${bh}" rx="${bh/2}" fill="url(#sh)"/>`;
+ svg.innerHTML=r}
+
+const E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];
+const E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+function nearE(v,S){const e=10**Math.floor(Math.log10(v));let best=S[0]*e;for(const x of [...S,10])if(Math.abs(Math.log(x*e/v))<Math.abs(Math.log(best/v)))best=x*e;return +best.toPrecision(3)}
+// --- Colores → valor
+const opts=k=>C.map((c,i)=>c[k]!==undefined?i:null).filter(i=>i!==null);
+let N=4,sel={4:[4,7,2,10],5:[4,7,0,1,1],6:[4,7,0,1,1,1]};
+try{const s=JSON.parse(localStorage.getItem('res-sel'));if(s)sel=s;N=+localStorage.getItem('res-n')||4}catch(e){}
+function roles(n){return n===4?['d','d','m','t']:n===5?['d','d','d','m','t']:['d','d','d','m','t','pp']}
+const lbl={d:'Cifra',m:'Multiplicador',t:'Tolerancia',pp:'Coef. temperatura'};
+function buildSel(){
+ document.querySelectorAll('#nb button').forEach(b=>b.classList.toggle('on',+b.dataset.n===N));
+ const R=roles(N);let k=0;
+ $('bsel').innerHTML=R.map((ro,i)=>{if(ro==='d')k++;return `<div class="bandrow"><label>${i+1}ª banda · ${lbl[ro]}${ro==='d'?' '+k:''}: <span class="cur" id="cur${i}"></span></label><div class="pal" role="radiogroup">${opts(ro).map(j=>`<button data-i="${i}" data-c="${j}" role="radio" aria-label="${C[j].n}" title="${C[j].n}" style="background:${C[j].h}"></button>`).join('')}</div></div>`}).join('');
+ calc()}
+function mark(){sel[N].forEach((c,i)=>{const cur=$('cur'+i);if(cur)cur.innerHTML=`<span class="sw" style="background:${C[c].h}"></span>${C[c].n}`;
+ document.querySelectorAll(`#bsel button[data-i="${i}"]`).forEach(b=>{const on=+b.dataset.c===c;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})})}
+function calc(){
+ const R=roles(N),b=sel[N];let digits='',m=1,t=null,pp=null;
+ R.forEach((ro,i)=>{const c=C[b[i]];if(ro==='d')digits+=c.d;if(ro==='m')m=c.m;if(ro==='t')t=c.t;if(ro==='pp')pp=c.pp});
+ const v=parseInt(digits,10)*m;
+ $('rv').textContent=fmt(v);
+ $('rt').textContent=`±${String(t).replace('.',',')} % · entre ${fmt(v*(1-t/100))} y ${fmt(v*(1+t/100))}`+(pp?` · ${pp} ppm/°C`:'');
+ draw($('res'),b);mark();NOM=v;TOLP=t;check();
+ try{localStorage.setItem('res-sel',JSON.stringify(sel));localStorage.setItem('res-n',N)}catch(e){}}
+$('nb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;N=+b.dataset.n;buildSel()});
+// Comprobar con el tester
+let NOM=0,TOLP=5;
+const SC=[200,2e3,2e4,2e5,2e6,2e7];
+const scName=s=>s>=1e6?s/1e6+'M':s>=1e3?s/1e3+'k':String(s);
+function check(){
+ const sc=SC.find(s=>s>NOM*1.05)||SC[SC.length-1];
+ $('scale').innerHTML=`Poné la perilla en Ω, escala <b>${scName(sc)}</b>. ${NOM>2e7?'Este valor es muy alto para muchos testers.':''}`;
+ const u=NOM>=1e6?1e6:NOM>=1e3?1e3:1;if(document.activeElement!==$('mU')&&!$('mV').value)$('mU').value=String(u);
+ const m=num($('mV').value)*+$('mU').value,el=$('verd');
+ if(!(m>0)){el.className='verdict';$('hSave').hidden=true;return}
+ $('hSave').hidden=false;$('hSave').textContent='Guardar en mi lista';
+ const d=(m-NOM)/NOM*100,ds=(d>0?'+':'')+d.toFixed(1).replace('.',',');
+ LAST={b:sel[N].slice(),v:NOM,m,st:Math.abs(d)<=TOLP?'Bien':Math.abs(d)<=TOLP*2?'Dudosa':'Mal'};
+ if(Math.abs(d)<=TOLP){el.className='verdict ok';el.innerHTML=`Está bien ✓<small>Mide ${fmt(m)}, se desvía ${ds} % (dentro de ±${String(TOLP).replace('.',',')} %).</small>`}
+ else if(Math.abs(d)<=TOLP*2){el.className='verdict meh';el.innerHTML=`Un poco fuera de tolerancia<small>Se desvía ${ds} %. Si está soldada, levantá una pata y medí de nuevo sin tocar las puntas con los dedos.</small>`}
+ else{el.className='verdict bad';el.innerHTML=(m>NOM*50?'Parece abierta o quemada':'No coincide')+`<small>Mide ${fmt(m)} y debería dar ${fmt(NOM)} (${ds} %). Revisá que leíste bien los colores y la dirección, o que no esté en circuito.</small>`}}
+$('mV').addEventListener('input',check);$('mU').addEventListener('input',check);
+// Historial
+let LAST=null,H=[];try{H=JSON.parse(localStorage.getItem('res-hist'))||[]}catch(e){}
+const stC={Bien:'#1e9a3c',Dudosa:'#f07a10',Mal:'#d0201b'};
+function hist(){$('hBox').hidden=!H.length;
+ $('hList').innerHTML=H.map((h,i)=>`<tr><td><span class="hs">${h.b.map(c=>`<i style="background:${C[c].h}"></i>`).join('')}</span></td><td>${fmt(h.v)}</td><td>${fmt(h.m)}</td><td><b style="color:${stC[h.st]}">${h.st}</b></td><td><button class="del" data-i="${i}" aria-label="Quitar">×</button></td></tr>`).join('');
+ try{localStorage.setItem('res-hist',JSON.stringify(H))}catch(e){}}
+$('hSave').addEventListener('click',()=>{if(!LAST)return;H.unshift(LAST);LAST=null;hist();$('hSave').textContent='Guardada ✓';$('mV').value='';setTimeout(check,900)});
+$('hList').addEventListener('click',e=>{const b=e.target.closest('button');if(b){H.splice(+b.dataset.i,1);hist()}});
+let hc=0;$('hClr').addEventListener('click',()=>{if(++hc<2){$('hClr').textContent='Tocá de nuevo para confirmar';setTimeout(()=>{hc=0;$('hClr').textContent='Borrar la lista'},3000);return}hc=0;H=[];hist();$('hClr').textContent='Borrar la lista'});
+
+$('bsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel[N][+b.dataset.i]=+b.dataset.c;calc()});
+const light=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000>140};
+
+// --- Valor → colores
+let TOL=10;
+$('vtol').innerHTML=opts('t').map(j=>`<button data-c="${j}" role="radio" aria-label="${C[j].n} ±${C[j].t} %" title="${C[j].n}" style="background:${C[j].h}"></button>`).join('');
+function markTol(){$('vtolc').innerHTML=`<span class="sw" style="background:${C[TOL].h}"></span>${C[TOL].n} (±${String(C[TOL].t).replace('.',',')} %)`;
+ $('vtol').querySelectorAll('button').forEach(b=>{const on=+b.dataset.c===TOL;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})}
+$('vtol').addEventListener('click',e=>{const b=e.target.closest('button');if(b){TOL=+b.dataset.c;rev()}});
+function rev(){
+ const v=num($('vin').value)*+$('vun').value,nd=+$('vnb').value-2;
+ if(!(v>0)){$('vout').textContent='—';$('vnote').textContent='Escribí un valor mayor a 0.';return}
+ let e=Math.floor(Math.log10(v))-(nd-1);e=Math.max(-2,Math.min(9,e));
+ let sig=Math.round(v/10**e);if(sig>=10**nd){sig=Math.round(sig/10);e++}
+ if(sig<10**(nd-1)&&e>-2){}
+ const ds=String(sig).padStart(nd,'0').split('').map(Number);
+ const mi=e===-1?10:e===-2?11:e;
+ const bands=[...ds,mi,TOL];markTol();
+ draw($('res2'),bands);
+ const real=sig*10**e;
+ $('vout').innerHTML='<span class="cchips">'+bands.map(i=>`<span class="cchip" style="background:${C[i].h};color:${light(C[i].h)?'#18191d':'#fff'}"><i></i>${C[i].n}</span>`).join('')+'</span>';
+ $('vout').style.whiteSpace='normal';
+ const cm=nearE(v,E24);
+ $('vnote').textContent=(Math.abs(real-v)/v>1e-6?`Redondeado a ${fmt(real)} (${nd} cifras). Probá con 5 bandas.`:`= ${fmt(real)}`)+(Math.abs(cm-v)/v>1e-6?` · No es un valor que se venda: el más cercano en negocio es ${fmt(cm)}.`:' · Valor comercial, se consigue fácil.')}
+['vin','vun','vnb'].forEach(id=>$(id).addEventListener('input',rev));
+
+// --- SMD y capacitores
+function smd(){
+ const s=$('smd').value.trim().toUpperCase();let v=NaN;
+ if(/^\d*R\d*$/.test(s)&&s.length>1)v=num(s.replace('R','.')||0);
+ else if(/^\d{3}$/.test(s))v=+s.slice(0,2)*10**+s[2];
+ else if(/^\d{4}$/.test(s))v=+s.slice(0,3)*10**+s[3];
+ $('smdo').textContent=isNaN(v)?'—':fmt(v);
+ $('smdn').textContent=isNaN(v)?'Código no reconocido':/R/.test(s)?'La R marca la coma decimal':s.length===4?'Precisión 1 %: 3 cifras + multiplicador':'2 cifras + cantidad de ceros'}
+const tolC={B:'±0,1 pF',C:'±0,25 pF',D:'±0,5 pF',F:'±1 %',G:'±2 %',J:'±5 %',K:'±10 %',M:'±20 %',Z:'+80/−20 %'};
+function cap(){
+ const s=$('cap').value.trim().toUpperCase(),m=s.match(/^(\d{2})(\d)([A-Z]?)$/);
+ if(!m){const d=s.match(/^(\d{1,2})([A-Z]?)$/);if(d){$('capo').textContent=d[1]+' pF';$('capn').textContent=tolC[d[2]]||'Valor directo en pF';return}$('capo').textContent='—';$('capn').textContent='Código no reconocido';return}
+ const pf=+m[1]*10**+m[2];
+ $('capo').textContent=pf>=1e6?fmt(pf*1e-12,'F'):pf>=1e3?(+(pf/1e3).toPrecision(4)).toLocaleString('es-AR')+' nF':pf+' pF';
+ $('capn').textContent=`= ${pf.toLocaleString('es-AR')} pF = ${(+(pf/1e6).toPrecision(4)).toLocaleString('es-AR')} µF`+(m[3]&&tolC[m[3]]?` · ${tolC[m[3]]}`:'')}
+$('smd').addEventListener('input',smd);$('cap').addEventListener('input',cap);
+
+// --- Ohm
+function ohm(){
+ let V=num($('oV').value),I=num($('oI').value),R=num($('oR').value),P=num($('oP').value);
+ const k=[V,I,R,P].filter(x=>!isNaN(x)).length;
+ if(k<2){$('oOut').textContent='—';$('oOut2').textContent='Faltan datos: completá dos casilleros.';return}
+ if(!isNaN(V)&&!isNaN(R)){I=V/R;P=V*I}
+ else if(!isNaN(V)&&!isNaN(I)){R=V/I;P=V*I}
+ else if(!isNaN(I)&&!isNaN(R)){V=I*R;P=V*I}
+ else if(!isNaN(P)&&!isNaN(V)){I=P/V;R=V/I}
+ else if(!isNaN(P)&&!isNaN(I)){V=P/I;R=V/I}
+ else if(!isNaN(P)&&!isNaN(R)){I=Math.sqrt(P/R);V=I*R}
+ $('oOut').style.fontSize='clamp(24px,5vw,38px)';$('oOut').style.whiteSpace='normal';
+ $('oOut').textContent=`${fmt(V,'V')} · ${fmt(I,'A')} · ${fmt(R)} · ${fmt(P,'W')}`;
+ $('oOut2').textContent=P>.25?'Potencia alta: usá resistencia de '+(P>2?'5 W o más':P>1?'2 W':P>.5?'1 W':'½ W'):'Alcanza una resistencia común de ¼ W'}
+$('oGo').addEventListener('click',ohm);
+$('oClr').addEventListener('click',()=>{['oV','oI','oR','oP'].forEach(i=>$(i).value='');ohm()});
+
+// --- LED
+function e12up(v){const e=10**Math.floor(Math.log10(v));for(const x of E12)if(x*e>=v-1e-9)return x*e;return 10*e}
+function led(){
+ const S=num($('lS').value),Vf=+$('lC').value,I=num($('lI').value)/1000,n=Math.max(1,parseInt($('lN').value)||1);
+ const drop=S-Vf*n;
+ if(!(I>0)||drop<=0){$('lOut').textContent='—';$('lOut2').textContent='La fuente no alcanza para esos LEDs en serie.';return}
+ const R=drop/I,Rc=e12up(R),P=drop*drop/Rc;
+ $('lOut').textContent=fmt(Rc);
+ $('lOut2').textContent=`Exacto ${fmt(R)} → valor comercial ${fmt(Rc)} · disipa ${fmt(P,'W')}${P>.25?' (usá ½ W)':' (¼ W alcanza)'}`}
+['lS','lC','lI','lN'].forEach(id=>$(id).addEventListener('input',led));
+
+// --- Serie y paralelo
+let L=[1000,2200];
+function ser(){
+ $('sList').innerHTML=L.map((v,i)=>`<span class="chip">${fmt(v)}<button data-i="${i}" aria-label="Quitar">×</button></span>`).join('')||'<span class="note">Agregá resistencias.</span>';
+ $('sS').textContent=L.length?fmt(L.reduce((a,b)=>a+b,0)):'—';
+ $('sP').textContent=L.length?fmt(1/L.reduce((a,b)=>a+1/b,0)):'—'}
+$('sAdd').addEventListener('click',()=>{const v=num($('sV').value)*+$('sU').value;if(v>0){L.push(v);ser()}});
+$('sList').addEventListener('click',e=>{const b=e.target.closest('button');if(b){L.splice(+b.dataset.i,1);ser()}});
+
+// --- Divisor
+function dDraw(vin,vout){const s=$('dsvg'),W=s.clientWidth||600,H=s.clientHeight||200,x=W/2,ink=getComputedStyle(document.body).color;
+ const rz=(y,t)=>`<rect x="${x-13}" y="${y}" width="26" height="50" rx="5" fill="#e2c084" stroke="#b8935a"/><text x="${x+24}" y="${y+30}" fill="${ink}" font-size="15" font-weight="600">${t}</text>`;
+ s.innerHTML=`<g stroke="${ink}" stroke-width="2.5" fill="none"><path d="M${x} 14V40M${x} 90V110M${x} 160V186"/><path d="M${x} 110H${x+W*.1}"/></g>
+ <text x="${x-14}" y="14" text-anchor="end" fill="${ink}" font-size="15" font-weight="600">Entrada ${fmt(vin,'V')}</text>
+ ${rz(40,'R1')}${rz(110,'R2')}
+ <circle cx="${x}" cy="110" r="5" fill="#d0201b"/><circle cx="${x+W*.1}" cy="110" r="6" fill="#f5c400" stroke="${ink}"/>
+ <text x="${x+W*.1+12}" y="104" fill="${ink}" font-size="15" font-weight="700">Salida ${fmt(vout,'V')}</text>
+ <text x="${x-14}" y="190" text-anchor="end" fill="${ink}" font-size="15">GND (−)</text>`}
+function div(){const vin=num($('dVin').value),r1=num($('dR1').value),r2=num($('dR2').value);
+ if(!(vin>0&&r1>0&&r2>0)){$('dOut').textContent='—';$('dOut2').textContent='Completá los tres valores.';return}
+ const vo=vin*r2/(r1+r2),i=vin/((r1+r2)*1e3);
+ $('dOut').textContent=fmt(vo,'V');$('dOut2').textContent=`Corriente por el divisor ${fmt(i,'A')} · potencia ${fmt(vin*i,'W')}`;dDraw(vin,vo)}
+['dVin','dR1','dR2'].forEach(id=>$(id).addEventListener('input',div));
+$('dFind').addEventListener('click',()=>{const vin=num($('dVin').value),w=num($('dWant').value),o=$('dFound');
+ if(!(vin>0&&w>0&&w<vin)){o.textContent='La salida tiene que ser menor que la entrada.';return}
+ let best=null;for(const a of E12)for(const da of [1,10,100])for(const b of E12)for(const db of [1,10,100]){const r1=a*da,r2=b*db,vo=vin*r2/(r1+r2),er=Math.abs(vo-w);if(r1+r2>=2&&(!best||er<best.er))best={r1,r2,vo,er}}
+ $('dR1').value=String(+best.r1.toPrecision(3)).replace('.',',');$('dR2').value=String(+best.r2.toPrecision(3)).replace('.',',');div();
+ o.innerHTML=`Usá <b>R1 = ${fmt(best.r1*1e3)}</b> y <b>R2 = ${fmt(best.r2*1e3)}</b> (valores comerciales). Da ${fmt(best.vo,'V')}.`});
+
+// --- Probador de componentes
+const ic={
+diodo:'<path d="M2 20H16M36 20H50" /><path d="M16 8V32L34 20Z" fill="currentColor"/><path d="M36 8V32"/>',
+led:'<path d="M2 26H16M36 26H50"/><path d="M16 14V38L34 26Z" fill="#d0201b" stroke="#d0201b"/><path d="M36 14V38"/><path d="M30 10L38 2M36 12L44 4"/>',
+trans:'<circle cx="28" cy="20" r="17"/><path d="M2 20H20M20 10V30M20 15L36 6M20 25L36 34"/><path d="M30 31L36 34L33 28" fill="currentColor"/>',
+cap:'<path d="M2 20H22M30 20H50M22 6V34"/><path d="M33 6Q27 20 33 34"/>',
+fus:'<rect x="10" y="12" width="32" height="16" rx="3"/><path d="M2 20H10M42 20H50M10 20Q18 12 26 20T42 20"/>',
+parl:'<path d="M10 14H18V26H10Z" fill="currentColor"/><path d="M18 14L32 4V36L18 26"/><path d="M38 12Q44 20 38 28M42 8Q50 20 42 32"/>',
+bob:'<path d="M2 20H8Q8 10 14 10T20 20Q20 10 26 10T32 20Q32 10 38 10T44 20H50"/>',
+pote:'<rect x="10" y="14" width="32" height="12"/><path d="M2 20H10M42 20H50M26 2V12M22 8L26 13L30 8"/>',
+llave:'<path d="M2 28H14M38 28H50M14 28L34 14"/><circle cx="14" cy="28" r="3" fill="currentColor"/><circle cx="38" cy="28" r="3" fill="currentColor"/>',
+cable:'<path d="M2 28Q14 6 26 20T50 12"/>'};
+const COMP=[
+{k:'diodo',n:'Diodo',perilla:'Símbolo del diodo ⊳|',pasos:['Roja en el ánodo y negra en el cátodo (el lado con la rayita).','Anotá lo que marca y después invertí las puntas.'],bien:['Directo: entre 0,5 y 0,8 (diodos comunes) o 0,15 a 0,45 (Schottky).','Invertido: «1» u «OL».'],mal:['Marca 0 o pita en los dos sentidos: está en corto.','«OL» en los dos sentidos: está abierto.']},
+{k:'led',n:'LED',perilla:'Símbolo del diodo ⊳|',pasos:['Roja en la pata larga (+) y negra en la corta (−), del lado plano.','Muchos testers lo encienden apenas: mirá de cerca en la sombra.'],bien:['Rojo o amarillo: 1,6 a 2,1. Verde, azul o blanco: 2,5 a 3,2 o «OL» (algunos testers no llegan).','Se prende un poquito.','Al revés marca «OL».'],mal:['Pita o marca 0 en los dos sentidos: en corto.','No se prende nunca con una pila y resistencia: quemado.']},
+{k:'trans',n:'Transistor',perilla:'Símbolo del diodo ⊳|',pasos:['Buscá las patas B, C y E en la hoja de datos (ej: BC547 de frente con la cara plana: C, B, E).','NPN: roja en la base, negra en el colector y después en el emisor.','PNP: negra en la base, roja en el colector y después en el emisor.','Por último, medí entre colector y emisor en los dos sentidos.'],bien:['Base‑colector y base‑emisor: entre 0,5 y 0,8 cada uno (el de emisor un poco más alto).','Al revés: «OL».','Colector‑emisor: «OL» en los dos sentidos.'],mal:['Colector‑emisor marca 0 o pita: en corto.','Alguna unión da «OL» en los dos sentidos: abierto.']},
+{k:'cap',n:'Capacitor',perilla:'Capacidad (F o ⊣⊢). Si no tiene, Ω en 2M',pasos:['Descargalo antes: juntá las patas con una resistencia de 1 kΩ unos segundos. Los de fuentes y microondas pueden dar una descarga fuerte.','Electrolítico: roja en la pata larga (+), negra en la del lado de la franja (−).','Con escala de capacidad: compará con el valor impreso.','Con Ω: mirá cómo cambia el número al tocar.'],bien:['Capacidad dentro de ±20 % de lo que dice.','En Ω: arranca bajo y va subiendo hasta «OL» (se está cargando).','No está inflado ni tiene líquido.'],mal:['Marca 0 o pita: en corto.','Queda fijo en «OL» desde el principio (en uno grande): abierto o seco.','Capacidad muy por debajo: está agotado.','Tapa inflada o con pérdida.']},
+{k:'fus',n:'Fusible',perilla:'Continuidad (pitido) u Ω en 200',pasos:['Sacalo del portafusible.','Una punta en cada extremo.'],bien:['Pita, o menos de 1 Ω.'],mal:['«OL» o no pita: está quemado. Cambialo por uno del mismo amperaje, nunca más grande.']},
+{k:'parl',n:'Parlante',perilla:'Ω en 200',pasos:['Desconectá los cables del amplificador.','Una punta en cada borne. Al tocar puede hacer un «clic».'],bien:['Un poco menos que lo que dice: un parlante de 8 Ω marca entre 6 y 7,5; uno de 4 Ω, entre 3 y 3,8.','Se escucha un clic al tocar.'],mal:['«OL»: bobina cortada.','Cerca de 0: en corto.','Ruido de raspado al mover el cono con la mano: bobina rozando.']},
+{k:'bob',n:'Bobina / transformador',perilla:'Ω en 200 (o continuidad)',pasos:['Desenchufado y fuera del circuito.','Medí cada bobinado por separado.','Después medí entre un bobinado y otro, y entre cada uno y la chapa.'],bien:['Cada bobinado marca algo bajo: el primario de 220 V suele dar entre 10 y unos cientos de Ω, el secundario menos.','Entre bobinados distintos y contra la chapa: «OL».'],mal:['Un bobinado da «OL»: cortado.','Hay continuidad entre bobinados o contra la chapa: peligroso, no lo uses.']},
+{k:'pote',n:'Potenciómetro',perilla:'Ω, escala mayor al valor (ej: 20k para uno de 10k)',pasos:['Patas de los costados: tiene que dar el valor total.','Pata del medio y un costado: girá la perilla despacio.'],bien:['Los costados dan el valor impreso (±20 %).','Con la del medio, el número sube o baja parejo al girar.'],mal:['Salta a «OL» o a valores raros en algunas partes: pista gastada (es lo que hace ruido al subir el volumen).','Los costados dan «OL»: cortado.']},
+{k:'llave',n:'Interruptor / pulsador',perilla:'Continuidad (pitido)',pasos:['Una punta en cada contacto.','Accionalo varias veces.'],bien:['Encendido o apretado: pita siempre.','Apagado o suelto: «OL».'],mal:['No pita en ninguna posición: contactos sucios o rotos.','Pita en las dos posiciones: pegado.','Pita a veces sí y a veces no: falso contacto.']},
+{k:'cable',n:'Cable / alargue',perilla:'Continuidad (pitido)',pasos:['Desenchufado de los dos lados.','Punta en una pata del enchufe y la otra en cada agujero del otro extremo, hasta encontrar la pareja.','Mientras pita, doblá el cable a lo largo: si corta, ahí está la falla.','Por último, medí entre las dos patas del mismo enchufe.'],bien:['Cada pata pita con un solo agujero del otro lado.','Entre las dos patas del mismo enchufe: «OL».'],mal:['No pita con ninguno: cable cortado.','Corta al doblarlo: falso contacto en ese punto, cerca de la ficha casi siempre.','Pitan las dos patas entre sí: cortocircuito, no lo enchufes.']}];
+let CK='diodo';
+$('cList').innerHTML=COMP.map(c=>`<button data-k="${c.k}" role="tab"><svg viewBox="0 0 52 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${ic[c.k]}</svg>${c.n}</button>`).join('');
+function comp(){const c=COMP.find(x=>x.k===CK);
+ $('cList').querySelectorAll('button').forEach(b=>{const on=b.dataset.k===CK;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+ $('cCard').innerHTML=`<h3 style="margin-top:0">${c.n}</h3><p>Perilla: <span class="knob">${c.perilla}</span></p>
+ <ol class="steps">${c.pasos.map(p=>`<li>${p}</li>`).join('')}</ol>
+ <div class="gb"><div style="background:#1e9a3c"><h4>Está bueno si…</h4><ul>${c.bien.map(p=>`<li>${p}</li>`).join('')}</ul></div>
+ <div style="background:#d0201b"><h4>Está fallado si…</h4><ul>${c.mal.map(p=>`<li>${p}</li>`).join('')}</ul></div></div>`;
+ try{localStorage.setItem('res-comp',CK)}catch(e){}}
+try{CK=localStorage.getItem('res-comp')||CK}catch(e){}
+$('cList').addEventListener('click',e=>{const b=e.target.closest('button');if(b){CK=b.dataset.k;comp();$('cCard').scrollIntoView({behavior:'smooth',block:'nearest'})}});
+comp();
+
+// --- Pilas
+const BT=[
+{n:'Pila AA / AAA alcalina (1,5 V)',sc:'20 V (o 2 V)',p:[[1.1,0],[1.2,10],[1.3,30],[1.4,60],[1.5,85],[1.58,100]]},
+{n:'Pila recargable AA / AAA (1,2 V)',sc:'20 V (o 2 V)',p:[[1,0],[1.15,20],[1.2,50],[1.25,75],[1.35,100]]},
+{n:'Batería cuadrada 9 V',sc:'20 V',p:[[6.5,0],[7.5,20],[8.3,50],[9,85],[9.5,100]]},
+{n:'Pila botón CR2032 (3 V)',sc:'20 V',p:[[2.5,0],[2.8,30],[2.9,60],[3,85],[3.2,100]]},
+{n:'Batería de litio / 18650 / celular (3,7 V)',sc:'20 V',p:[[3,0],[3.5,10],[3.7,45],[3.85,65],[4,85],[4.2,100]]},
+{n:'Batería de auto o moto (12 V)',sc:'20 V',p:[[11.9,0],[12.06,25],[12.24,50],[12.45,75],[12.65,100]]}];
+$('bT').innerHTML=BT.map((b,i)=>`<option value="${i}">${b.n}</option>`).join('');
+function pct(p,v){if(v<=p[0][0])return 0;for(let i=1;i<p.length;i++)if(v<=p[i][0]){const[a,x]=p[i-1],[b,y]=p[i];return x+(y-x)*(v-a)/(b-a)}return 100}
+function bDraw(q){const s=$('bsvg'),W=s.clientWidth||300,H=s.clientHeight||170,bw=Math.min(W*.8,280),bh=100,x=(W-bw)/2,y=(H-bh)/2,col=q==null?'#8b8d92':q<20?'#d0201b':q<50?'#f07a10':'#1e9a3c',ink=getComputedStyle(document.body).color;
+ const fw=(bw-16)*(q??0)/100;
+ s.innerHTML=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="14" fill="none" stroke="${ink}" stroke-width="5"/><rect x="${x+bw}" y="${y+30}" width="14" height="40" rx="4" fill="${ink}"/>
+ <rect x="${x+8}" y="${y+8}" width="${fw}" height="${bh-16}" rx="8" fill="${col}"/><rect x="${x+8}" y="${y+8}" width="${fw}" height="${(bh-16)/3}" rx="8" fill="#fff" opacity=".25"/>
+ <text x="${x+bw/2}" y="${y+bh/2+12}" text-anchor="middle" font-size="34" font-weight="700" fill="${ink}" stroke="${getComputedStyle(document.body).backgroundColor}" stroke-width="6" paint-order="stroke" font-family="Barlow Condensed,sans-serif">${q==null?'?':Math.round(q)+' %'}</text>`}
+function bat(){const b=BT[+$('bT').value],v=num($('bV').value),o=$('bOut');
+ $('bSc').innerHTML=`Perilla en V⎓, escala <b>${b.sc}</b>`;
+ if(!(v>0)){o.className='verdict';bDraw(null);return}
+ const top=b.p[b.p.length-1][0];
+ if(v>top*1.4){o.className='verdict meh';o.innerHTML=`Ese valor es muy alto para este tipo<small>Revisá que elegiste bien el tipo y la escala del tester.</small>`;bDraw(null);return}
+ const q=pct(b.p,v);bDraw(q);
+ if(q>=50){o.className='verdict ok';o.innerHTML=`Buena carga<small>${fmt(v,'V')} → alrededor de ${Math.round(q)} %.</small>`}
+ else if(q>=20){o.className='verdict meh';o.innerHTML=`Carga media o baja<small>${fmt(v,'V')} → alrededor de ${Math.round(q)} %. ${/auto/.test(b.n)?'Conviene cargarla pronto.':'Sirve para cosas de poco consumo, como controles remotos o relojes.'}</small>`}
+ else{o.className='verdict bad';o.innerHTML=`Descargada<small>${fmt(v,'V')}. ${/auto/.test(b.n)?'Puede que no arranque el motor. Cargala y volvé a medir; si sigue baja, puede estar agotada.':/recargable|litio/.test(b.n)?'Hay que cargarla.':'Conviene cambiarla.'}</small>`}}
+$('bT').addEventListener('input',bat);$('bV').addEventListener('input',bat);
+
+// --- Tabla
+document.querySelector('#tbl tbody').innerHTML=C.map(c=>`<tr><td><span class="sw" style="background:${c.h}"></span>${c.n}</td><td>${c.d??'—'}</td><td>×${c.m>=1?fmt(c.m,'').trim()||'1':String(c.m).replace('.',',')}</td><td>${c.t?'±'+String(c.t).replace('.',',')+' %':'—'}</td></tr>`).join('');
+
+// --- Navegación
+const views=['colores','valor','smd','ohm','led','serie','probar','divisor','pilas','tester'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'colores';
+ views.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+ calc();rev();div();bat()}
+window.addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{calc();rev();div();bat()});ro.observe(document.body);
+hist();buildSel();smd();cap();ohm();led();ser();route();
+}
+</script>
+</body>
+</html>
